@@ -30,7 +30,7 @@ class Prefs(context: Context) {
     fun ehONomeDele(titulo: String?): Boolean {
         val alvo = normalizar(nomeWhatsApp)
         if (alvo.isEmpty() || titulo.isNullOrBlank()) return false
-        return normalizar(titulo) == alvo || normalizar(titulo).contains(alvo)
+        return normalizar(titulo) == alvo
     }
 
     companion object {
