@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.MustRing" parent="@android:style/Theme.Material.Light.DarkActionBar">
+        <item name="android:colorPrimary">@color/mustring_green</item>
+        <item name="android:colorPrimaryDark">@color/mustring_green_dark</item>
+        <item name="android:colorAccent">@color/mustring_green</item>
+        <item name="android:colorControlActivated">@color/mustring_green</item>
+        <item name="android:colorButtonNormal">@color/mustring_green</item>
+        <item name="android:textColorPrimaryInverse">#FFFFFF</item>
+    </style>
+</resources>
