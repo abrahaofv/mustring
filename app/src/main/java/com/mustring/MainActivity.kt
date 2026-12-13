@@ -29,6 +29,37 @@ class MainActivity : Activity() {
 
     private lateinit var prefs: Prefs
     private lateinit var listaPermissoes: LinearLayout
+    private lateinit var listaContatos: LinearLayout
+
+    private fun aviso(t: String) = Toast.makeText(this, t, Toast.LENGTH_SHORT).show()
+
+    private fun montarContatos() {
+        listaContatos.removeAllViews()
+        val todos = prefs.contatos
+        if (todos.isEmpty()) {
+            listaContatos.addView(texto("Nenhuma pessoa cadastrada. Adicione abaixo."))
+            return
+        }
+        todos.forEach { c ->
+            val linha = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                setPadding(0, dp(6), 0, dp(6))
+            }
+            val nome = c.nome.ifEmpty { "(sem nome)" }
+            val numero = c.numero.ifEmpty { "(sem número)" }
+            linha.addView(TextView(this).apply {
+                text = "$nome\n$numero"
+                textSize = 16f
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            })
+            linha.addView(Button(this).apply {
+                text = "Remover"
+                setTextColor(Color.WHITE)
+                setOnClickListener { prefs.remover(c); montarContatos() }
+            })
+            listaContatos.addView(linha)
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -42,21 +73,7 @@ class MainActivity : Activity() {
 
         raiz.addView(titulo("MustRing", 28f))
         raiz.addView(TextView(this).apply { text = "When it matters, it rings."; textSize = 15f; setTypeface(typeface, Typeface.ITALIC); setTextColor(Color.GRAY) })
-        raiz.addView(texto("Quando ele ligar (ligação normal ou WhatsApp), o celular sai do silencioso e toca alto até você atender."))
-
-        raiz.addView(titulo("Configuração", 20f))
-        raiz.addView(texto("Número dele (com DDD):"))
-        val campoNumero = EditText(this).apply {
-            inputType = InputType.TYPE_CLASS_PHONE
-            setText(prefs.numero)
-        }
-        raiz.addView(campoNumero)
-        raiz.addView(texto("Nome dele nos contatos, igual aparece no WhatsApp:"))
-        val campoNome = EditText(this).apply {
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS
-            setText(prefs.nomeWhatsApp)
-        }
-        raiz.addView(campoNome)
+        raiz.addView(texto("Quando uma das pessoas da lista ligar (ligação normal ou WhatsApp), o celular sai do silencioso e toca alto até você atender."))
 
         val chave = Switch(this).apply {
             text = "Ligado"
@@ -66,11 +83,40 @@ class MainActivity : Activity() {
         }
         raiz.addView(chave)
 
-        raiz.addView(botao("Salvar") {
-            prefs.numero = campoNumero.text.toString()
-            prefs.nomeWhatsApp = campoNome.text.toString()
-            Toast.makeText(this, "Salvo", Toast.LENGTH_SHORT).show()
+        raiz.addView(titulo("Pessoas", 20f))
+        listaContatos = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        raiz.addView(listaContatos)
+        montarContatos()
+
+        raiz.addView(texto("Adicionar pessoa. Preencha o nome (igual aparece no WhatsApp) e/ou o número com DDD:"))
+        val campoNome = EditText(this).apply {
+            hint = "Nome, como aparece no WhatsApp"
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS
+        }
+        raiz.addView(campoNome)
+        val campoNumero = EditText(this).apply {
+            hint = "Número com DDD"
+            inputType = InputType.TYPE_CLASS_PHONE
+        }
+        raiz.addView(campoNumero)
+        raiz.addView(botao("Adicionar") {
+            val nome = campoNome.text.toString().trim()
+            val numero = campoNumero.text.toString().trim()
+            val digitos = Prefs.digitos(numero)
+            when {
+                nome.isEmpty() && numero.isEmpty() -> aviso("Preencha o nome ou o número")
+                numero.isNotEmpty() && digitos.length < 8 -> aviso("O número precisa ter DDD e pelo menos 8 dígitos")
+                prefs.contatos.any { it.nome.equals(nome, true) && it.numero == numero } -> aviso("Essa pessoa já está na lista")
+                else -> {
+                    prefs.adicionar(Contato(nome, numero))
+                    campoNome.text.clear()
+                    campoNumero.text.clear()
+                    montarContatos()
+                    aviso("Adicionada")
+                }
+            }
         })
+
         raiz.addView(botao("Testar alarme (8 segundos)") {
             AlertaController.iniciar(this, "teste")
             Handler(Looper.getMainLooper()).postDelayed({ AlertaController.parar(this) }, 8_000)
@@ -143,7 +189,7 @@ class MainActivity : Activity() {
             textSize = 16f
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         })
-        if (!ok) linha.addView(Button(this).apply { text = "Liberar"; setOnClickListener { abrir() } })
+        if (!ok) linha.addView(Button(this).apply { text = "Liberar"; setTextColor(Color.WHITE); setOnClickListener { abrir() } })
         listaPermissoes.addView(linha)
     }
 
@@ -188,6 +234,7 @@ class MainActivity : Activity() {
 
     private fun botao(t: String, acao: () -> Unit) = Button(this).apply {
         text = t
+        setTextColor(Color.WHITE)
         setOnClickListener { acao() }
     }
 
