@@ -18,7 +18,13 @@ class WhatsAppListener : NotificationListenerService() {
 
     private var chaveDaLigacao: String? = null
 
+    override fun onListenerConnected() {
+        conectado = true
+        Log.i(TAG, "leitor de notificações conectado")
+    }
+
     override fun onListenerDisconnected() {
+        conectado = false
         requestRebind(componente(this))
     }
 
@@ -69,5 +75,29 @@ class WhatsAppListener : NotificationListenerService() {
         private const val TAG = "mustring"
         private val PACOTES = setOf("com.whatsapp", "com.whatsapp.w4b")
         fun componente(ctx: Context) = ComponentName(ctx, WhatsAppListener::class.java)
+
+        @Volatile
+        var conectado = false
+
+        /**
+         * O Xiaomi às vezes derruba o serviço sem avisar. Pede o religamento e, se ele não estiver
+         * conectado, desliga e liga o componente, o que força o Android a conectá-lo de novo.
+         * Só age se o usuário já deu acesso às notificações.
+         */
+        fun religar(ctx: Context, forcar: Boolean = false) {
+            val app = ctx.applicationContext
+            val liberado = android.provider.Settings.Secure
+                .getString(app.contentResolver, "enabled_notification_listeners")
+                ?.contains(app.packageName) == true
+            if (!liberado) return
+            runCatching { NotificationListenerService.requestRebind(componente(app)) }
+            if (conectado && !forcar) return
+            runCatching {
+                val pm = app.packageManager
+                val c = componente(app)
+                pm.setComponentEnabledSetting(c, android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED, android.content.pm.PackageManager.DONT_KILL_APP)
+                pm.setComponentEnabledSetting(c, android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED, android.content.pm.PackageManager.DONT_KILL_APP)
+            }
+        }
     }
 }

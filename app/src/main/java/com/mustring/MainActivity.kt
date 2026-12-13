@@ -94,6 +94,7 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        WhatsAppListener.religar(this)
         montarPermissoes()
     }
 
